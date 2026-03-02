@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h2>{{ song.title }}</h2>
+    <p>Artist ID: {{ song.artist_id }}</p>
+    <p>Length: {{ song.length }} seconds</p>
+    <p>Listens: {{ song.listenings }}</p>
+
+    <h3>Reviews</h3>
+    {% if reviews %}
+        <ul>
+            {% for review in reviews %}
+                <li>
+                    Rating: {{ review.rating }}/5 - {{ review.comments }}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>No reviews yet.</p>
+    {% endif %}
+
+    <form action="{{ url_for('log_song_play', song_id=song.song_id) }}" method="POST" style="display: inline;">
+        <button type="submit">Log Play</button>
+    </form>
+
+    <h3>Add a Review</h3>
+    <form action="{{ url_for('add_review', song_id=song.song_id) }}" method="POST">
+        <label for="rating">Rating (1-5):</label>
+        <input type="number" id="rating" name="rating" min="1" max="5" required>
+        <label for="comments">Comment:</label>
+        <textarea id="comments" name="comments" required></textarea>
+        <button type="submit">Submit</button>
+    </form>
+{% endblock %}

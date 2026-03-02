@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h2>Artists</h2>
+    <ul>
+        {% for artist in artists %}
+            <li>
+                <a href="{{ url_for('artist', artist_id=artist.artist_id) }}">
+                    {{ artist.artist_name }}
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+{% endblock %}
