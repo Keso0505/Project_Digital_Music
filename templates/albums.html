@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h2>Albums</h2>
+    {% if albums %}
+        <div class="album-grid">
+            {% for album in albums %}
+                <div class="album-card">
+                    <h3>{{ album.title }}</h3>
+                    <p>By: {{ album.artist_name }}</p>
+                    <p>Release Date: {{ album.release_date }}</p>
+                    {% if album.cover %}
+                        <img src="{{ album.cover }}" alt="{{ album.title }}" class="album-cover" width="150">
+                    {% endif %}
+                    <a href="{{ url_for('album', album_id=album.album_id) }}" class="btn">View Album</a>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>No albums yet.</p>
+    {% endif %}
+{% endblock %}
