@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h2>{{ album.title }}</h2>
+    <p>By: {{ album.artist_name }}</p>
+    <p>Release Date: {{ album.release_date }}</p>
+    {% if album.cover %}
+        <img src="{{ album.cover }}" alt="{{ album.title }}" class="album-cover" width="200">
+    {% endif %}
+
+    <h3>Songs in this Album</h3>
+    {% if songs %}
+        <ul>
+            {% for song in songs %}
+                <li>
+                    <a href="{{ url_for('song', song_id=song.song_id) }}">
+                        {{ song.title }} ({{ song.length // 60 }}:{{ "%02d"|format(song.length % 60) }})
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>No songs in this album.</p>
+    {% endif %}
+{% endblock %}
