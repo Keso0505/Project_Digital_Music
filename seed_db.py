@@ -1,16 +1,13 @@
 import mysql.connector
 from faker import Faker
 import random
+from datetime import datetime, timedelta
 import os
 from dotenv import load_dotenv
 
-# Load environment variables
 load_dotenv()
 
-fake = Faker()
-
 def get_db_connection():
-    """Connect to MySQL database."""
     return mysql.connector.connect(
         host=os.getenv('DB_HOST', '127.0.0.1'),
         user=os.getenv('DB_USER', 'root'),
@@ -19,20 +16,19 @@ def get_db_connection():
     )
 
 def clear_tables():
-    """Clear all data from the tables."""
     conn = get_db_connection()
     cursor = conn.cursor()
 
+    # Disable foreign key checks to avoid constraint errors during deletion
     cursor.execute('SET FOREIGN_KEY_CHECKS = 0;')
 
-    cursor.execute('TRUNCATE TABLE ListeningLog;')
-    cursor.execute('TRUNCATE TABLE Reviews;')
-    cursor.execute('TRUNCATE TABLE Events;')
-    cursor.execute('TRUNCATE TABLE Songs;')
-    cursor.execute('TRUNCATE TABLE Albums;')
-    cursor.execute('TRUNCATE TABLE Artists;')
-    cursor.execute('TRUNCATE TABLE Users;')
+    tables = ['ListeningLog', 'Reviews', 'Songs', 'Albums', 'Events', 'Artists', 'Users']
 
+    for table in tables:
+        cursor.execute(f'DELETE FROM {table}')
+        cursor.execute(f'ALTER TABLE {table} AUTO_INCREMENT = 1')
+
+    # Re-enable foreign key checks
     cursor.execute('SET FOREIGN_KEY_CHECKS = 1;')
 
     conn.commit()
@@ -40,190 +36,153 @@ def clear_tables():
     conn.close()
     print("All tables cleared successfully!")
 
-def generate_unique_artist_name(index):
-    """Generate a unique artist name using a combination of first and last names."""
-    first_names = [
-        "Luna", "Orion", "Nova", "Phoenix", "Aurora", "Cosmo", "Stella", "Zenith", "Nebula", "Comet",
-        "Astra", "Celeste", "Sirius", "Lyra", "Andromeda", "Polaris", "Vega", "Cassiopeia", "Draco", "Pegasus",
-        "Jasper", "Leo", "Aries", "Taurus", "Gemini", "Cancer", "Virgo", "Libra", "Scorpio", "Sagittarius",
-        "River", "Sky", "Forest", "Meadow", "Storm", "Frost", "Blaze", "Ash", "Dusk", "Dawn"
-    ]
-
-    last_names = [
-        "Star", "Sky", "Moon", "Sun", "River", "Stone", "Wolf", "Fox", "Hawk", "Bear",
-        "Storm", "Frost", "Blaze", "Ash", "Dusk", "Dawn", "Hill", "Brook", "Pine", "Oak",
-        "Smith", "Johnson", "Williams", "Brown", "Jones", "Miller", "Davis", "Garcia", "Rodriguez", "Wilson",
-        "Taylor", "Anderson", "Thomas", "Jackson", "White", "Harris", "Martin", "Thompson", "Moore", "Clark"
-    ]
-
-    # Use index to ensure uniqueness
-    first_name = first_names[index % len(first_names)]
-    last_name = last_names[random.randint(0, len(last_names)-1)]  # Random last name for variety
-    return f"{first_name} {last_name}"
-
-def generate_cover_image_url(artist_name, album_title):
-    """Generate a placeholder cover image URL."""
-    width = random.choice([300, 400, 500, 600])
-    height = random.choice([300, 400, 500, 600])
-    return f"https://picsum.photos/{width}/{height}?random={random.randint(1, 10000)}"
-
-def generate_profile_image_url(artist_name):
-    """Generate a placeholder profile image URL."""
-    size = random.choice([150, 200, 250])
-    return f"https://picsum.photos/{size}?random={random.randint(1, 10000)}"
-
 def insert_sample_data():
-    """Insert sample data into the database."""
     conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
+    cursor = conn.cursor()
+    fake = Faker()
 
-    # List of realistic song titles
-    song_titles = [
-        "Summer Nights", "Heartbeat", "Midnight Sky", "Lost in You", "Echoes of Love",
-        "City Lights", "Endless Dream", "Golden Hour", "Silent Whispers", "Ocean Breeze",
-        "Starlight", "Fading Shadows", "New Dawn", "Broken Chains", "Wild Hearts",
-        "Forever Young", "Dancing in the Rain", "Sweet Melody", "Unspoken Words", "Horizon",
-        "Sunset Serenade", "Moonlight Sonata", "Autumn Leaves", "Winter's Tale", "Spring Awakening",
-        "Starry Night", "Endless Love", "Sweet Escape", "Beautiful Day", "Dreamcatcher",
-        "Morning Glory", "Silent Night", "Eternal Flame", "Heaven's Door", "Sweet Child O' Mine",
-        "Bohemian Rhapsody", "Imagine", "Yesterday", "Hotel California", "Smells Like Teen Spirit"
-    ]
-
-    # List of realistic album titles
-    album_titles = [
-        "Greatest Hits", "The Collection", "Live Sessions", "Acoustic", "Remixes",
-        "Unplugged", "The Beginning", "Revival", "Evolution", "Legacy",
-        "Best Of", "Classic Tracks", "New Era", "Timeless", "Essentials"
-    ]
-
-    # List of realistic artist bios
-    artist_bios = [
-        "A multi-talented artist known for their unique blend of pop and rock music.",
-        "An award-winning musician with a career spanning over two decades.",
-        "A rising star in the music industry, known for their powerful vocals and emotional lyrics.",
-        "A versatile artist who has experimented with various genres, from jazz to electronic.",
-        "A legendary performer with numerous hit singles and albums.",
-        "An innovative musician pushing the boundaries of modern music.",
-        "A charismatic artist with a loyal fanbase and a string of successful tours.",
-        "A prolific songwriter known for their introspective and poetic lyrics.",
-        "A groundbreaking artist who has influenced a generation of musicians.",
-        "A dynamic performer with a reputation for electrifying live shows.",
-        "Known for their soulful voice and heartfelt lyrics that resonate with audiences worldwide.",
-        "A visionary artist blending traditional sounds with modern electronic beats.",
-        "A classically trained musician bringing a fresh perspective to contemporary music.",
-        "An artist whose music transcends genres, creating a unique and captivating sound.",
-        "With a voice that can move mountains, this artist has captured hearts around the globe."
-    ]
-
-    # List of realistic review comments
-    review_comments = [
-        "This song is absolutely amazing! The lyrics really speak to me.",
-        "I love the melody and the production on this track. Well done!",
-        "This is one of my favorite songs of the year. Can't stop listening to it!",
-        "The vocals are incredible. Truly a masterpiece.",
-        "This track has such a great vibe. Perfect for any mood.",
-        "I've been a fan for years, and this song is another hit!",
-        "The instrumentation is top-notch. Really impressive work.",
-        "This song gives me chills every time I listen to it.",
-        "I love how this song builds up. The climax is just perfect.",
-        "This track is a great addition to their discography. Well done!",
-        "The emotional depth in this song is incredible. It really touches my soul.",
-        "This is the kind of music that makes life better. Thank you for creating it!",
-        "I can't get enough of this song. It's been on repeat all week!",
-        "The lyrics are so meaningful and the melody is catchy. Perfect combination!",
-        "This artist never disappoints. Another fantastic track!"
-    ]
-
-    # Insert Users - Increased to 20 users to get more artists
-    users = []
-    for i in range(20):  # Increased from 15 to 20
+    # Insert sample users
+    user_ids = []
+    for i in range(1, 6):
         name = fake.name()
         email = fake.email()
-        username = f"user_{fake.unique.random_int()}"  # Use unique username
+        username = fake.user_name()
         password = fake.password()
+        registration_date = fake.date_time_this_year()
         user_type = random.choice(['artist', 'listener'])
-        cursor.execute(
-            'INSERT INTO Users (name, email, username, password, user_type) VALUES (%s, %s, %s, %s, %s)',
-            (name, email, username, password, user_type)
-        )
-        user_id = cursor.lastrowid
-        users.append((user_id, name, user_type))
 
-    # Insert Artists
-    artists = []
-    for i, (user_id, name, user_type) in enumerate(users):
-        if user_type == 'artist':
-            artist_name = generate_unique_artist_name(i)  # Use unique artist name with varied surnames
-            bio = random.choice(artist_bios)  # Use realistic bios
-            profile_picture = generate_profile_image_url(artist_name)  # Use placeholder image URL
-            cursor.execute(
-                'INSERT INTO Artists (user_id, artist_name, bio, profile_picture) VALUES (%s, %s, %s, %s)',
-                (user_id, artist_name, bio, profile_picture)
-            )
-            artist_id = cursor.lastrowid
-            artists.append((artist_id, artist_name))
+        cursor.execute('''
+            INSERT INTO Users (name, email, username, password, registration_date, user_type)
+            VALUES (%s, %s, %s, %s, %s, %s)
+        ''', (name, email, username, password, registration_date, user_type))
+        user_ids.append(i)
 
-    # Insert Albums
-    albums = []
-    for artist_id, artist_name in artists:
-        for _ in range(random.randint(1, 3)):
-            title = f"{random.choice(album_titles)} by {artist_name}"
-            release_date = fake.date_between(start_date='-5y', end_date='today')
-            cover = generate_cover_image_url(artist_name, title)  # Use placeholder image URL
-            cursor.execute(
-                'INSERT INTO Albums (artist_id, title, release_date, cover) VALUES (%s, %s, %s, %s)',
-                (artist_id, title, release_date, cover)
-            )
-            album_id = cursor.lastrowid
-            albums.append((album_id, title, artist_id))
+    print("Inserted Users with IDs:", user_ids)
 
-    # Insert Songs
-    songs = []
-    for artist_id, artist_name in artists:
-        for _ in range(random.randint(5, 10)):
-            title = random.choice(song_titles)
-            length = random.randint(120, 400)
-            genre = random.choice(['Pop', 'Rock', 'Jazz', 'Hip-Hop', 'Classical', 'Blues', 'Country', 'Electronic', 'R&B', 'Folk'])
-            release_date = fake.date_between(start_date='-5y', end_date='today')
-            listenings = random.randint(0, 10000)
-            cursor.execute(
-                'INSERT INTO Songs (artist_id, title, length, genre, release_date, listenings) VALUES (%s, %s, %s, %s, %s, %s)',
-                (artist_id, title, length, genre, release_date, listenings)
-            )
-            song_id = cursor.lastrowid
-            songs.append((song_id, title, artist_id))
+    # Fictional artist names and bios
+    artist_names = ["Aurora Sky", "Eclipse Band", "Nova Solo", "Stellar Group", "Cosmic Beats"]
+    artist_bios = [
+        "Aurora Sky is a fictional singer-songwriter known for ethereal melodies and captivating lyrics.",
+        "Eclipse Band is a fictional rock band that blends classic and modern rock influences.",
+        "Nova Solo is a fictional pop artist known for catchy hooks and vibrant performances.",
+        "Stellar Group is a fictional jazz ensemble that explores new dimensions in jazz music.",
+        "Cosmic Beats is a fictional electronic music duo known for their innovative soundscapes."
+    ]
 
-    # Insert Reviews
-    for user_id, name, user_type in users:
-        if user_type == 'listener':
-            for song_id, title, artist_id in songs:
-                if random.random() < 0.3:  # 30% chance to review a song
-                    rating = random.randint(1, 5)
-                    comments = random.choice(review_comments)  # Use realistic comments
-                    date = fake.date_time_between(start_date='-1y', end_date='now')
-                    cursor.execute(
-                        'INSERT INTO Reviews (user_id, song_id, rating, comments, date) VALUES (%s, %s, %s, %s, %s)',
-                        (user_id, song_id, rating, comments, date)
-                    )
+    # Insert sample artists
+    for i in range(1, 6):
+        user_id = i
+        artist_name = artist_names[i-1]
+        bio = artist_bios[i-1]
+        profile_picture = fake.image_url()
 
-    # Insert Events
-    for artist_id, artist_name in artists:
-        for _ in range(random.randint(1, 3)):
-            event_types = ['Concert', 'Tour', 'Live Show', 'Performance', 'Festival']
-            title = f"{artist_name}'s {random.choice(event_types)}"
-            date = fake.future_datetime(end_date='+1y')
-            place = fake.city()
-            description = f"Join {artist_name} for an unforgettable night of music and entertainment."
-            cursor.execute(
-                'INSERT INTO Events (artist_id, title, date, place, description) VALUES (%s, %s, %s, %s, %s)',
-                (artist_id, title, date, place, description)
-            )
+        print(f"Inserting Artist with user_id: {user_id}")
+        cursor.execute('''
+            INSERT INTO Artists (user_id, artist_name, bio, profile_picture)
+            VALUES (%s, %s, %s, %s)
+        ''', (user_id, artist_name, bio, profile_picture))
+
+    # Fictional album titles
+    album_titles = [
+        "Midnight Horizons", "Echoes of Dawn", "Starlight Serenade", "Neon Dreams", "Ocean Waves",
+    ]
+
+    # Insert sample albums
+    for i in range(1, 6):
+        artist_id = i
+        title = album_titles[i-1]
+        release_date = fake.date_between(start_date='-5y', end_date='today')
+        cover = fake.image_url()
+
+        cursor.execute('''
+            INSERT INTO Albums (artist_id, title, release_date, cover)
+            VALUES (%s, %s, %s, %s)
+        ''', (artist_id, title, release_date, cover))
+
+    # Fictional song titles
+    song_titles = [
+        "Midnight Journey", "Sunrise Melody", "Starlight Waltz", "Neon Pulse", "Ocean Breeze",
+        "Mystic River", "Golden Hour", "Twilight Serenade", "Moonlight Sonata", "Sunset Rhapsody",
+        "Aurora Lights", "Echoes in the Dark", "Celestial Dance", "Dreamland", "Horizon Glow",
+        "Cosmic Voyage", "Galactic Groove", "Interstellar Love", "Quantum Leap", "Nebula Nights"
+    ]
+
+    # Insert sample songs
+    for i in range(1, 21):
+        artist_id = random.randint(1, 5)
+        album_id = random.randint(1, 5)
+        title = song_titles[i-1]
+        length = random.randint(120, 400)
+        genre = random.choice(['Pop', 'Rock', 'Jazz', 'Hip-Hop', 'Classical', 'Electronic'])
+        release_date = fake.date_between(start_date='-5y', end_date='today')
+        listenings = random.randint(0, 1000)
+
+        cursor.execute('''
+            INSERT INTO Songs (title, length, genre, release_date, listenings, artist_id, album_id)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+        ''', (title, length, genre, release_date, listenings, artist_id, album_id))
+
+    # Fictional event titles and descriptions
+    event_titles = [
+        "Starlight Concert Tour", "Summer Music Festival", "Live Under the Stars", "Unplugged Evening", "Album Launch Party",
+        "Charity Music Night", "Holiday Harmony", "Fan Appreciation Concert", "Music Awards Gala", "Collaborative Jam Night"
+    ]
+
+    event_descriptions = [
+        "Join us for an unforgettable night of music and fun at the Starlight Concert Tour!",
+        "Enjoy a summer evening filled with hits and new songs at the Summer Music Festival.",
+        "Experience an intimate evening of live music under the stars at Live Under the Stars.",
+        "A special unplugged session featuring acoustic versions of your favorite songs.",
+        "Celebrate the release of the new album with a night of music and celebration at the Album Launch Party.",
+        "A charity concert to support a good cause with all proceeds going to charity at Charity Music Night.",
+        "A holiday special featuring festive songs and seasonal cheer at Holiday Harmony.",
+        "A night dedicated to the fans, featuring requests and fan favorites at Fan Appreciation Concert.",
+        "A glamorous night celebrating the best in music at the Music Awards Gala.",
+        "An exciting night of collaborations with special guest artists at Collaborative Jam Night."
+    ]
+
+    # Insert sample events
+    for i in range(1, 11):
+        artist_id = random.randint(1, 5)
+        title = event_titles[i-1]
+        date = fake.future_datetime(end_date="+30d")
+        place = fake.city()
+        description = event_descriptions[i-1]
+
+        cursor.execute('''
+            INSERT INTO Events (artist_id, title, date, place, description)
+            VALUES (%s, %s, %s, %s, %s)
+        ''', (artist_id, title, date, place, description))
+
+    # Insert sample reviews
+    for i in range(1, 21):
+        user_id = random.randint(1, 5)
+        song_id = random.randint(1, 20)
+        rating = random.randint(1, 5)
+        comments = fake.text(max_nb_chars=200)
+        date = fake.date_time_this_year()
+
+        cursor.execute('''
+            INSERT INTO Reviews (user_id, song_id, rating, comments, date)
+            VALUES (%s, %s, %s, %s, %s)
+        ''', (user_id, song_id, rating, comments, date))
+
+    # Insert sample listening logs
+    for i in range(1, 51):
+        user_id = random.randint(1, 5)
+        song_id = random.randint(1, 20)
+        timestamp = fake.date_time_this_year()
+
+        cursor.execute('''
+            INSERT INTO ListeningLog (user_id, song_id, timestamp)
+            VALUES (%s, %s, %s)
+        ''', (user_id, song_id, timestamp))
 
     conn.commit()
     cursor.close()
     conn.close()
-    print(f"Sample data inserted successfully! {len(artists)} artists created.")
+    print("Sample data inserted successfully!")
 
 if __name__ == '__main__':
-    clear_tables()  # Clear existing data
-    insert_sample_data()  # Insert new sample data
+    clear_tables()
+    insert_sample_data()
